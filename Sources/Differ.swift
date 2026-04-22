@@ -27,9 +27,9 @@ final class Differ: Sendable {
     Begin.
     """
 
-    func diff(previous: String, new: String, binary: String, timeout: TimeInterval = 300) async -> DiffResult? {
+    func diff(previous: String, new: String, binary: String, workingDirectory: String?, timeout: TimeInterval = 300) async -> DiffResult? {
         let fullPrompt = Self.prompt + "\n\nPREVIOUS REPORT:\n\(previous)\n\nNEW REPORT:\n\(new)"
-        let outcome = await AgentRunner.run(binary: binary, args: ["-p", fullPrompt], timeout: timeout)
+        let outcome = await AgentRunner.run(binary: binary, args: ["-p", fullPrompt], workingDirectory: workingDirectory, timeout: timeout)
         switch outcome {
         case .failure(let e):
             AppLogger.error("Differ: launch failed: \(e)")

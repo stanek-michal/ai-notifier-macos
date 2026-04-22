@@ -16,12 +16,16 @@ final class AppSettings: ObservableObject {
     @Published var launchAtLogin: Bool {
         didSet { UserDefaults.standard.set(launchAtLogin, forKey: K.launchAtLogin) }
     }
+    @Published var projectFolder: String {
+        didSet { UserDefaults.standard.set(projectFolder, forKey: K.projectFolder) }
+    }
 
     private enum K {
         static let binaryPath = "binaryPath"
         static let pollPrompt = "pollPrompt"
         static let pollIntervalSeconds = "pollIntervalSeconds"
         static let launchAtLogin = "launchAtLogin"
+        static let projectFolder = "projectFolder"
     }
 
     private init() {
@@ -31,13 +35,16 @@ final class AppSettings: ObservableObject {
         let stored = d.double(forKey: K.pollIntervalSeconds)
         self.pollIntervalSeconds = stored == 0 ? 3600 : stored
         self.launchAtLogin = d.bool(forKey: K.launchAtLogin)
+        self.projectFolder = d.string(forKey: K.projectFolder)
+            ?? FileManager.default.homeDirectoryForCurrentUser.path
     }
 
     func snapshot() -> Snapshot {
         Snapshot(
             binaryPath: binaryPath,
             pollPrompt: pollPrompt,
-            pollIntervalSeconds: pollIntervalSeconds
+            pollIntervalSeconds: pollIntervalSeconds,
+            projectFolder: projectFolder
         )
     }
 
@@ -45,5 +52,6 @@ final class AppSettings: ObservableObject {
         let binaryPath: String
         let pollPrompt: String
         let pollIntervalSeconds: Double
+        let projectFolder: String
     }
 }

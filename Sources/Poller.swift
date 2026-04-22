@@ -81,8 +81,13 @@ final class Poller: @unchecked Sendable {
         }
 
         onStatus(.running)
-        AppLogger.info("Tick: running poll agent")
-        let outcome = await AgentRunner.run(binary: snap.binaryPath, args: ["-p", snap.pollPrompt], timeout: 300)
+        AppLogger.info("Tick: running poll agent in \(snap.projectFolder)")
+        let outcome = await AgentRunner.run(
+            binary: snap.binaryPath,
+            args: ["-p", snap.pollPrompt],
+            workingDirectory: snap.projectFolder,
+            timeout: 300
+        )
 
         switch outcome {
         case .failure(let e):
@@ -106,7 +111,7 @@ final class Poller: @unchecked Sendable {
                 onStatus(.error)
                 return
             }
-            await handlePollOutput(output, binary: snap.binaryPath)
+            await handlePollOutput(output, binary: snap.binaryPath, workingDirectory: snap.projectFolder)
             onStatus(.ok)
         }
     }
@@ -121,7 +126,7 @@ final class Poller: @unchecked Sendable {
         return (first, previous)
     }
 
-    private func handlePollOutput(_ output: String, binary: String) async {
+    private func handlePollOutput(_ output: String, binary: String, workingDirectory: String) async {
         let (first, previous) = consumeState(newOutput: output)
 
         if first {
@@ -139,7 +144,7 @@ final class Poller: @unchecked Sendable {
         }
 
         AppLogger.info("Tick: running diff")
-        guard let result = await differ.diff(previous: previous, new: output, binary: binary) else {
+        guard let result = await differ.diff(previous: previous, new: output, binary: binary, workingDirectory: workingDirectory) else {
             AppLogger.error("Diff failed; skipping")
             return
         }

@@ -12,7 +12,7 @@ enum AgentRunError: Error {
 }
 
 enum AgentRunner {
-    static func run(binary: String, args: [String], timeout: TimeInterval) async -> Result<AgentRunResult, AgentRunError> {
+    static func run(binary: String, args: [String], workingDirectory: String?, timeout: TimeInterval) async -> Result<AgentRunResult, AgentRunError> {
         await withCheckedContinuation { continuation in
             let proc = Process()
             if binary.contains("/") {
@@ -22,6 +22,10 @@ enum AgentRunner {
                 proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
                 proc.arguments = [binary] + args
             }
+
+            let cwd = workingDirectory?.trimmingCharacters(in: .whitespaces).nonEmpty
+                ?? FileManager.default.homeDirectoryForCurrentUser.path
+            proc.currentDirectoryURL = URL(fileURLWithPath: cwd, isDirectory: true)
 
             let outPipe = Pipe()
             let errPipe = Pipe()
@@ -87,6 +91,10 @@ enum AgentRunner {
             }
         }
     }
+}
+
+private extension String {
+    var nonEmpty: String? { isEmpty ? nil : self }
 }
 
 private final class DataBuffer: @unchecked Sendable {

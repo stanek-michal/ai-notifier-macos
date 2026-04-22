@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct SettingsView: View {
     @EnvironmentObject var settings: AppSettings
@@ -11,6 +12,13 @@ struct SettingsView: View {
                         .frame(width: 110, alignment: .trailing)
                     TextField("claude", text: $settings.binaryPath)
                         .textFieldStyle(.roundedBorder)
+                }
+                HStack {
+                    Text("Project folder:")
+                        .frame(width: 110, alignment: .trailing)
+                    TextField("", text: $settings.projectFolder)
+                        .textFieldStyle(.roundedBorder)
+                    Button("Choose…") { chooseProjectFolder() }
                 }
                 HStack(alignment: .top) {
                     Text("Prompt:")
@@ -56,5 +64,19 @@ struct SettingsView: View {
         }
         .padding(24)
         .frame(width: 560)
+    }
+
+    private func chooseProjectFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = false
+        if !settings.projectFolder.isEmpty {
+            panel.directoryURL = URL(fileURLWithPath: settings.projectFolder, isDirectory: true)
+        }
+        if panel.runModal() == .OK, let url = panel.url {
+            settings.projectFolder = url.path
+        }
     }
 }
