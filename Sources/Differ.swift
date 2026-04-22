@@ -27,9 +27,10 @@ final class Differ: Sendable {
     Begin.
     """
 
-    func diff(previous: String, new: String, binary: String, workingDirectory: String?, timeout: TimeInterval = 300) async -> DiffResult? {
+    func diff(previous: String, new: String, binary: String, workingDirectory: String?, skipPermissions: Bool, timeout: TimeInterval = 300) async -> DiffResult? {
         let fullPrompt = Self.prompt + "\n\nPREVIOUS REPORT:\n\(previous)\n\nNEW REPORT:\n\(new)"
-        let outcome = await AgentRunner.run(binary: binary, args: ["-p", fullPrompt], workingDirectory: workingDirectory, timeout: timeout)
+        AppLogger.info("Diff prompt:\n---\n\(fullPrompt)\n---")
+        let outcome = await AgentRunner.run(binary: binary, args: ["-p", fullPrompt], workingDirectory: workingDirectory, skipPermissions: skipPermissions, timeout: timeout)
         switch outcome {
         case .failure(let e):
             AppLogger.error("Differ: launch failed: \(e)")
@@ -40,8 +41,14 @@ final class Differ: Sendable {
                 return nil
             }
             if r.exitCode != 0 {
-                AppLogger.error("Differ: exit \(r.exitCode) stderr=\(r.stderr.prefix(500))")
+                AppLogger.error("Differ: exit \(r.exitCode)")
+                AppLogger.error("Differ stdout:\n---\n\(r.stdout)\n---")
+                AppLogger.error("Differ stderr:\n---\n\(r.stderr)\n---")
                 return nil
+            }
+            AppLogger.info("Diff stdout:\n---\n\(r.stdout)\n---")
+            if !r.stderr.isEmpty {
+                AppLogger.info("Diff stderr:\n---\n\(r.stderr)\n---")
             }
             return Self.parse(r.stdout)
         }

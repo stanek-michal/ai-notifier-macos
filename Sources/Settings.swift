@@ -19,6 +19,9 @@ final class AppSettings: ObservableObject {
     @Published var projectFolder: String {
         didSet { UserDefaults.standard.set(projectFolder, forKey: K.projectFolder) }
     }
+    @Published var skipPermissions: Bool {
+        didSet { UserDefaults.standard.set(skipPermissions, forKey: K.skipPermissions) }
+    }
 
     private enum K {
         static let binaryPath = "binaryPath"
@@ -26,6 +29,7 @@ final class AppSettings: ObservableObject {
         static let pollIntervalSeconds = "pollIntervalSeconds"
         static let launchAtLogin = "launchAtLogin"
         static let projectFolder = "projectFolder"
+        static let skipPermissions = "skipPermissions"
     }
 
     private init() {
@@ -37,6 +41,7 @@ final class AppSettings: ObservableObject {
         self.launchAtLogin = d.bool(forKey: K.launchAtLogin)
         self.projectFolder = d.string(forKey: K.projectFolder)
             ?? FileManager.default.homeDirectoryForCurrentUser.path
+        self.skipPermissions = d.bool(forKey: K.skipPermissions)
     }
 
     func snapshot() -> Snapshot {
@@ -44,7 +49,8 @@ final class AppSettings: ObservableObject {
             binaryPath: binaryPath,
             pollPrompt: pollPrompt,
             pollIntervalSeconds: pollIntervalSeconds,
-            projectFolder: projectFolder
+            projectFolder: projectFolder,
+            skipPermissions: skipPermissions
         )
     }
 
@@ -53,5 +59,6 @@ final class AppSettings: ObservableObject {
         let pollPrompt: String
         let pollIntervalSeconds: Double
         let projectFolder: String
+        let skipPermissions: Bool
     }
 }

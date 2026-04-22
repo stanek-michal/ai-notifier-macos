@@ -39,6 +39,12 @@ struct SettingsView: View {
                         .frame(width: 80)
                     Spacer()
                 }
+                HStack {
+                    Spacer().frame(width: 110)
+                    Toggle("Skip permission prompts (claude → --dangerously-skip-permissions, agent → --yolo)",
+                           isOn: $settings.skipPermissions)
+                    Spacer()
+                }
             }
 
             Section("Startup") {

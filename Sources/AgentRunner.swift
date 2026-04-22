@@ -12,16 +12,13 @@ enum AgentRunError: Error {
 }
 
 enum AgentRunner {
-    static func run(binary: String, args: [String], workingDirectory: String?, timeout: TimeInterval) async -> Result<AgentRunResult, AgentRunError> {
+    static func run(binary: String, args: [String], workingDirectory: String?, skipPermissions: Bool, timeout: TimeInterval) async -> Result<AgentRunResult, AgentRunError> {
         await withCheckedContinuation { continuation in
             let proc = Process()
-            if binary.contains("/") {
-                proc.executableURL = URL(fileURLWithPath: binary)
-                proc.arguments = args
-            } else {
-                proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-                proc.arguments = [binary] + args
-            }
+            let fullArgs = args + permissionArgs(for: binary, skip: skipPermissions)
+            proc.executableURL = URL(fileURLWithPath: "/bin/zsh")
+            proc.arguments = ["-l", "-c", "exec \"$@\"", "ainotifier-exec", binary] + fullArgs
+            AppLogger.info("Spawning: /bin/zsh -l -c 'exec \"$@\"' ainotifier-exec \(binary) \(fullArgs.joined(separator: " "))")
 
             let cwd = workingDirectory?.trimmingCharacters(in: .whitespaces).nonEmpty
                 ?? FileManager.default.homeDirectoryForCurrentUser.path
@@ -95,6 +92,15 @@ enum AgentRunner {
 
 private extension String {
     var nonEmpty: String? { isEmpty ? nil : self }
+}
+
+private func permissionArgs(for binary: String, skip: Bool) -> [String] {
+    guard skip else { return [] }
+    switch (binary as NSString).lastPathComponent {
+    case "agent": return ["--yolo"]
+    case "claude": return ["--dangerously-skip-permissions"]
+    default: return []
+    }
 }
 
 private final class DataBuffer: @unchecked Sendable {

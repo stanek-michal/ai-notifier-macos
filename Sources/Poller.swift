@@ -38,6 +38,7 @@ final class Poller: @unchecked Sendable {
     }
 
     func pollNow() {
+        AppLogger.info("Poll now requested")
         manualTrigger?.yield(())
     }
 
@@ -81,11 +82,13 @@ final class Poller: @unchecked Sendable {
         }
 
         onStatus(.running)
-        AppLogger.info("Tick: running poll agent in \(snap.projectFolder)")
+        AppLogger.info("Tick: running poll agent `\(snap.binaryPath)` in \(snap.projectFolder)")
+        AppLogger.info("Poll prompt:\n---\n\(snap.pollPrompt)\n---")
         let outcome = await AgentRunner.run(
             binary: snap.binaryPath,
             args: ["-p", snap.pollPrompt],
             workingDirectory: snap.projectFolder,
+            skipPermissions: snap.skipPermissions,
             timeout: 300
         )
 
@@ -101,9 +104,15 @@ final class Poller: @unchecked Sendable {
                 return
             }
             if r.exitCode != 0 {
-                AppLogger.error("Poll exit \(r.exitCode); stderr=\(r.stderr.prefix(500))")
+                AppLogger.error("Poll exit \(r.exitCode)")
+                AppLogger.error("Poll stdout:\n---\n\(r.stdout)\n---")
+                AppLogger.error("Poll stderr:\n---\n\(r.stderr)\n---")
                 onStatus(.error)
                 return
+            }
+            AppLogger.info("Poll stdout:\n---\n\(r.stdout)\n---")
+            if !r.stderr.isEmpty {
+                AppLogger.info("Poll stderr:\n---\n\(r.stderr)\n---")
             }
             let output = r.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
             if output.isEmpty {
@@ -111,7 +120,7 @@ final class Poller: @unchecked Sendable {
                 onStatus(.error)
                 return
             }
-            await handlePollOutput(output, binary: snap.binaryPath, workingDirectory: snap.projectFolder)
+            await handlePollOutput(output, binary: snap.binaryPath, workingDirectory: snap.projectFolder, skipPermissions: snap.skipPermissions)
             onStatus(.ok)
         }
     }
@@ -126,7 +135,7 @@ final class Poller: @unchecked Sendable {
         return (first, previous)
     }
 
-    private func handlePollOutput(_ output: String, binary: String, workingDirectory: String) async {
+    private func handlePollOutput(_ output: String, binary: String, workingDirectory: String, skipPermissions: Bool) async {
         let (first, previous) = consumeState(newOutput: output)
 
         if first {
@@ -144,16 +153,17 @@ final class Poller: @unchecked Sendable {
         }
 
         AppLogger.info("Tick: running diff")
-        guard let result = await differ.diff(previous: previous, new: output, binary: binary, workingDirectory: workingDirectory) else {
+        guard let result = await differ.diff(previous: previous, new: output, binary: binary, workingDirectory: workingDirectory, skipPermissions: skipPermissions) else {
             AppLogger.error("Diff failed; skipping")
             return
         }
+        AppLogger.info("Diff verdict: \(result.isDifferent ? "DIFFERENT" : "SAME")")
         if result.isDifferent {
+            AppLogger.info("Diff summary:\n---\n\(result.summary)\n---")
+            AppLogger.info("Diff links: \(result.links.map { $0.absoluteString }.joined(separator: ", "))")
             let summary = result.summary.isEmpty ? output : result.summary
             let links = result.links.isEmpty ? extractURLs(from: output) : result.links
             onSignal(NotificationItem(title: "New signal", summary: summary, links: links))
-        } else {
-            AppLogger.info("Diff: SAME")
         }
     }
 
