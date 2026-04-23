@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct NotificationView: View {
     let item: NotificationItem
@@ -19,12 +20,7 @@ struct NotificationView: View {
                 if !item.links.isEmpty {
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(item.links, id: \.self) { url in
-                            Link(destination: url) {
-                                Text(url.absoluteString)
-                                    .font(.callout)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                            }
+                            LinkRow(url: url)
                         }
                     }
                     .padding(.top, 2)
@@ -63,5 +59,28 @@ struct NotificationView: View {
         f.dateStyle = .none
         f.timeStyle = .short
         return f.string(from: date)
+    }
+}
+
+private struct LinkRow: View {
+    let url: URL
+    @State private var hovered = false
+
+    var body: some View {
+        Button(action: { NSWorkspace.shared.open(url) }) {
+            Text(url.absoluteString)
+                .font(.callout)
+                .foregroundStyle(Color.accentColor)
+                .underline(hovered, color: Color.accentColor)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { inside in
+            hovered = inside
+            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
     }
 }

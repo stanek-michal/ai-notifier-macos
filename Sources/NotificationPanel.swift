@@ -46,6 +46,5 @@ final class NotificationPanel: NSPanel {
         self.setContentSize(NSSize(width: Self.panelWidth, height: height))
     }
 
-    override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }

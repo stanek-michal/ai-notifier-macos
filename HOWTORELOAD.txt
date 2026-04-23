@@ -1,0 +1,1 @@
+pkill -f AINotifier && open "/Users/mst/ai-notifier-macos/build/AI Notifier.app"
