@@ -8,7 +8,7 @@ struct DiffResult: Sendable {
 
 final class Differ: Sendable {
     private static let prompt = """
-    You are a semantic diff tool. You will be given two reports produced by an AI agent at two different points in time: PREVIOUS and NEW. Your job is to decide whether the NEW report contains meaningfully new signal that the user should be informed about, compared to the PREVIOUS one. Trivial differences in phrasing, ordering, or formatting do NOT count as new signal. Only report changes that reflect actual new information.
+    You are a semantic diff tool. You will be given two reports produced by an AI agent at two different points in time: PREVIOUS and NEW. Your job is to decide whether the NEW report contains meaningfully new signal that the user should be informed about, compared to the PREVIOUS one. Trivial differences in phrasing, ordering, or formatting do NOT count as new signal. Only report changes that reflect actual new information that was not included in PREVIOUS, or is meaningfully different in NEW.
 
     Output format — follow EXACTLY one of these two shapes, with no extra prose before or after:
 
@@ -17,12 +17,7 @@ final class Differ: Sendable {
 
     If there is meaningful new signal, output:
     DIFFERENT
-    <one paragraph summary of what is new, written for a human reader>
-    LINKS:
-    <url1>
-    <url2>
-
-    The LINKS section is optional — include any URLs that appear in the NEW report and relate to the new signal. If there are no relevant URLs, omit the LINKS section entirely. Do not invent URLs.
+    <a summary of what is new, grouped by action needed. use clear visual separation between sections. include full links. aimed for human reader>
 
     Begin.
     """
